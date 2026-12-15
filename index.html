@@ -24,6 +24,9 @@
 <body>
 
 <h1>半導體新聞監測（自由財經・近七天）</h1>
+
+<p id="updated" class="note">資料更新時間：讀取中…</p>
+
 <p class="note">資料來源：自由財經 ec.ltn.com.tw。標題經 AI 初判，「對京鼎影響」為推論，不代表京鼎實際訂單變化。</p>
 
 <div class="cards">
@@ -136,6 +139,16 @@ function renderTable(list) {
     tbody.appendChild(tr);
   });
 }
+
+fetch("updated.json")
+  .then(r => r.json())
+  .then(info => {
+    document.getElementById("updated").textContent =
+      "資料更新時間（台灣時間）：" + info.updated_at + "　每日 06:30、12:30 更新";
+  })
+  .catch(() => {
+    document.getElementById("updated").textContent = "資料更新時間：無法取得";
+  });
 
 fetch("data.json")
   .then(r => r.json())

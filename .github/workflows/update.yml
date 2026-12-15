@@ -2,12 +2,12 @@ name: update-news
 
 on:
   schedule:
-    - cron: "30 22 * * *"   # 台灣 06:30 每天
-    - cron: "30 4 * * *"    # 台灣 12:30 每天
+    - cron: "30 22 * * *"   # 台灣時間 06:30 每天
+    - cron: "30 4 * * *"    # 台灣時間 12:30 每天
   workflow_dispatch:
 
 permissions:
-  contents: write           # 允許機器人 commit 回 repository
+  contents: write
 
 jobs:
   update:
@@ -31,5 +31,11 @@ jobs:
         run: |
           git config user.name "news-bot"
           git config user.email "news-bot@users.noreply.github.com"
-          git add ltn_ai.csv data.json updated.json
-          git diff --cached --quiet || (git commit -m "auto update $(date -u +%F)" && git push)sss
+          git add ltn_ai.csv data.json
+          if [ -f updated.json ]; then git add updated.json; fi
+          if git diff --cached --quiet; then
+            echo "沒有變更，略過 commit"
+          else
+            git commit -m "auto update $(date -u +%F)"
+            git push
+          fi

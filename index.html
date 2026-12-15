@@ -144,7 +144,7 @@ fetch("updated.json")
   .then(r => r.json())
   .then(info => {
     document.getElementById("updated").textContent =
-      "資料更新時間（台灣時間）：" + info.updated_at + "　每日 06:30、12:30 更新";
+      "資料更新時間（台灣時間）：" + info.updated_at ;
   })
   .catch(() => {
     document.getElementById("updated").textContent = "資料更新時間：無法取得";

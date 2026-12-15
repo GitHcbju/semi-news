@@ -150,9 +150,22 @@ fetch("updated.json")
     document.getElementById("updated").textContent = "資料更新時間：無法取得";
   });
 
+function sevenDayCutoff() {
+  const d = new Date();
+  d.setDate(d.getDate() - 7);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;   // 本地日期，避免 toISOString 造成時區差一天
+}
+
 fetch("data.json")
   .then(r => r.json())
-  .then(data => { DATA = data; render(data); })
+  .then(data => {
+    const cutoff = sevenDayCutoff();
+    DATA = data.filter(x => x["日期"] >= cutoff);   // 只保留最近七天
+    render(DATA);
+  })
   .catch(e => {
     document.body.insertAdjacentHTML("beforeend", "<p>讀取 data.json 失敗，請確認檔案與 index.html 放在同一資料夾。</p>");
     console.error(e);

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>半導體新聞監測｜自由財經（近七天）</title>
+<script src="https://code.highcharts.com/highcharts.js"></script>
+<style>
+  body { font-family: "Microsoft JhengHei", "PingFang TC", sans-serif; margin: 0; padding: 12px; background: #f5f6f8; color: #222; }
+  h1 { font-size: 1.3rem; margin: 8px 0; }
+  h2 { font-size: 1.1rem; margin-top: 20px; }
+  .note { font-size: .85rem; color: #666; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 12px 0; }
+  .card { background: #fff; border-radius: 8px; padding: 10px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .card b { display: block; font-size: 1.5rem; margin-top: 4px; }
+  .chart { background: #fff; border-radius: 8px; margin: 12px 0; padding: 6px; min-height: 280px; }
+  input { width: 100%; box-sizing: border-box; padding: 8px; margin: 6px 0; font-size: 1rem; }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: .9rem; }
+  th, td { padding: 6px; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
+  a { color: #0a58ca; }
+  @media (max-width: 600px) { .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+
+<h1>半導體新聞監測（自由財經・近七天）</h1>
+<p class="note">資料來源：自由財經 ec.ltn.com.tw。標題經 AI 初判，「對京鼎影響」為推論，不代表京鼎實際訂單變化。</p>
+
+<div class="cards">
+  <div class="card">相關新聞<b id="total">-</b></div>
+  <div class="card">正面<b id="pos">-</b></div>
+  <div class="card">負面<b id="neg">-</b></div>
+  <div class="card">中性<b id="neu">-</b></div>
+</div>
+
+<div id="daily" class="chart"></div>
+<div id="types" class="chart"></div>
+<div id="impact" class="chart"></div>
+
+<h2>新聞明細</h2>
+<input id="q" placeholder="搜尋標題或類型（例如：台積電、擴產、負面）">
+<table>
+  <thead><tr><th>日期</th><th>標題</th><th class="hide-sm">類型</th><th>影響</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<script>
+const IMPACT_COLOR = { "正面": "#2e7d32", "負面": "#c62828", "中性": "#9e9e9e" };
+let DATA = [];
+
+function countBy(arr, key) {
+  return arr.reduce((m, x) => {
+    const k = x[key] || "未標示";
+    m[k] = (m[k] || 0) + 1;
+    return m;
+  }, {});
+}
+
+function render(list) {
+  const cnt = countBy(list, "對京鼎影響");
+  document.getElementById("total").textContent = list.length;
+  document.getElementById("pos").textContent = cnt["正面"] || 0;
+  document.getElementById("neg").textContent = cnt["負面"] || 0;
+  document.getElementById("neu").textContent = cnt["中性"] || 0;
+
+  // 1. 每日新聞量（依影響方向堆疊）
+  const days = [...new Set(list.map(x => x["日期"]))].sort();
+  const impacts = ["正面", "負面", "中性"];
+  Highcharts.chart("daily", {
+    chart: { type: "column" },
+    title: { text: "每日半導體相關新聞量" },
+    xAxis: { categories: days },
+    yAxis: { min: 0, allowDecimals: false, title: { text: "則數" } },
+    plotOptions: { column: { stacking: "normal" } },
+    series: impacts.map(imp => ({
+      name: imp,
+      color: IMPACT_COLOR[imp],
+      data: days.map(d => list.filter(x => x["日期"] === d && x["對京鼎影響"] === imp).length)
+    })),
+    credits: { enabled: false }
+  });
+
+  // 2. 事件類型分布
+  const typeCnt = countBy(list, "事件類型");
+  const typeNames = Object.keys(typeCnt).sort((a, b) => typeCnt[b] - typeCnt[a]);
+  Highcharts.chart("types", {
+    chart: { type: "bar" },
+    title: { text: "事件類型分布" },
+    xAxis: { categories: typeNames },
+    yAxis: { min: 0, allowDecimals: false, title: { text: "則數" } },
+    legend: { enabled: false },
+    series: [{ name: "則數", data: typeNames.map(n => typeCnt[n]) }],
+    credits: { enabled: false }
+  });
+
+  // 3. 正負面比例
+  Highcharts.chart("impact", {
+    chart: { type: "pie" },
+    title: { text: "對京鼎影響（AI 推論）" },
+    series: [{
+      name: "則數",
+      data: Object.keys(cnt).map(k => ({ name: k, y: cnt[k], color: IMPACT_COLOR[k] || "#666" }))
+    }],
+    credits: { enabled: false }
+  });
+
+  renderTable(list);
+}
+
+function renderTable(list) {
+  const tbody = document.getElementById("rows");
+  tbody.innerHTML = "";
+  [...list].sort((a, b) => b["日期"].localeCompare(a["日期"])).forEach(x => {
+    const tr = document.createElement("tr");
+
+    const td1 = document.createElement("td");
+    td1.textContent = x["日期"];
+
+    const td2 = document.createElement("td");
+    const a = document.createElement("a");
+    a.href = x["網址"];
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = x["標題"];
+    td2.appendChild(a);
+
+    const td3 = document.createElement("td");
+    td3.className = "hide-sm";
+    td3.textContent = x["事件類型"];
+
+    const td4 = document.createElement("td");
+    td4.textContent = x["對京鼎影響"];
+    td4.style.color = IMPACT_COLOR[x["對京鼎影響"]] || "#333";
+
+    tr.append(td1, td2, td3, td4);
+    tbody.appendChild(tr);
+  });
+}
+
+fetch("data.json")
+  .then(r => r.json())
+  .then(data => { DATA = data; render(data); })
+  .catch(e => {
+    document.body.insertAdjacentHTML("beforeend", "<p>讀取 data.json 失敗，請確認檔案與 index.html 放在同一資料夾。</p>");
+    console.error(e);
+  });
+
+document.getElementById("q").addEventListener("input", e => {
+  const kw = e.target.value.trim();
+  renderTable(DATA.filter(x =>
+    [x["標題"], x["事件類型"], x["對京鼎影響"]].some(v => String(v).includes(kw))
+  ));
+});
+</script>
+</body>
+</html>

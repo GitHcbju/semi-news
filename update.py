@@ -140,7 +140,13 @@ def main():
     with open(DATA_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
     print(f"data.json 已更新，共 {len(data)} 則")
+    updated = {"updated_at": now_tw().strftime("%Y-%m-%d %H:%M")}
+    with open("updated.json", "w", encoding="utf-8") as f:
+        json.dump(updated, f, ensure_ascii=False)
+    print("updated.json 已更新：", updated["updated_at"])
 
 
 if __name__ == "__main__":
     main()
+    
+

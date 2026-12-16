@@ -1,6 +1,7 @@
 # semi-news
 
 | 檔案 | 說明 |
+|---|---|
 | `index.html` | 網頁本體，使用 Highcharts 繪製圖表 |
 | `data.json` | 半導體相關新聞（七天內），供網頁讀取 |
 | `updated.json` | 資料更新時間 |

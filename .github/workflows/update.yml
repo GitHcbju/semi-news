@@ -2,8 +2,8 @@ name: update-news
 
 on:
   schedule:
-    - cron: "30 22 * * *"   # 台灣時間 06:30 每天
-    - cron: "30 4 * * *"    # 台灣時間 12:30 每天
+    #- cron: "30 22 * * *"   # 台灣時間 06:30 每天
+    #- cron: "30 4 * * *"    # 台灣時間 12:30 每天
   workflow_dispatch:
 
 permissions:
